@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Captura de Dados e Envio ao Telegram</title>
+  <style>
+    body { background:#0b0f14; color:#e6f1ff; font-family:system-ui, sans-serif; margin:0; padding:0; }
+    .wrap { max-width:700px; margin:5vh auto; padding:20px; }
+    .card { background:rgba(255,255,255,0.05); padding:20px; border-radius:12px; }
+    button { border:0; border-radius:8px; padding:10px 14px; margin-right:10px; cursor:pointer; font-weight:bold; }
+    .btn-yes { background:#4da3ff; color:#000; }
+    .btn-no { background:rgba(255,255,255,0.1); color:#fff; }
+    .btn-test { background:rgba(77,163,255,0.15); color:#fff; }
+    .status { margin-top:12px; font-size:14px; }
+    .ok { color:#59d185; }
+    .err { color:#ff6b6b; }
+    .small { font-size:12px; opacity:0.8; margin-top:8px; }
+    pre { background:rgba(0,0,0,0.3); padding:10px; border-radius:6px; white-space:pre-wrap; word-wrap:break-word; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2>Permite enviar seu IP e informações do dispositivo para o administrador?</h2>
+      <p>Este site pode capturar IP público, localização, tipo de dispositivo e outras informações técnicas para fins de segurança e suporte.</p>
+      <button class="btn-yes" id="agreeBtn">Concordo e enviar</button>
+      <button class="btn-no" id="denyBtn">Não enviar</button>
+      <button class="btn-test" id="testBtn">Testar sem enviar</button>
+      <div id="status" class="status"></div>
+      <pre id="preview" class="small" style="display:none;"></pre>
+      <p class="small">Atenção: este exemplo envia dados diretamente ao Telegram, expondo o token no código. Use apenas para testes.</p>
+    </div>
+  </div>
+
+  <script>
+    // ======= CONFIGURAÇÃO =======
+    const BOT_TOKEN = "8118288246:AAH5BjxWeFNaLPV_4CwRoM_6-oGvllRrINA"; // Substituir pelo token do bot
+    const CHAT_ID = "7980835465"; // Substituir pelo chat ID
+    // ============================
+
+    const statusEl = document.getElementById("status");
+    const previewEl = document.getElementById("preview");
+
+    function setStatus(msg, ok=false, err=false) {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${ok ? 'ok' : ''} ${err ? 'err' : ''}`;
+    }
+
+    async function getPublicIP() {
+      try {
+        const r = await fetch("https://api.ipify.org?format=json");
+        const j = await r.json();
+        return j.ip || "desconhecido";
+      } catch {
+        return "desconhecido";
+      }
+    }
+
+    function getLocation() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) return resolve("Indisponível");
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const lat = pos.coords.latitude.toFixed(6);
+            const lon = pos.coords.longitude.toFixed(6);
+            resolve(`${lat},${lon} (https://www.google.com/maps?q=${lat},${lon})`);
+          },
+          () => resolve("Permissão negada ou indisponível"),
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+    }
+
+    async function buildMessage(ip) {
+      const agora = new Date();
+      const horario = agora.toLocaleTimeString("pt-BR", { hour: '2-digit', minute: '2-digit' });
+      const data = agora.toLocaleDateString("pt-BR");
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const lang = navigator.language || "desconhecido";
+      const site = location.href;
+
+      let dispositivo = "Desconhecido";
+      const ua = navigator.userAgent.toLowerCase();
+      if (/mobile|android|iphone|ipod|ipad/i.test(ua)) dispositivo = "Celular";
+      else if (/smart-tv|tv/i.test(ua)) dispositivo = "TV";
+      else dispositivo = "PC";
+
+      let bateriaTxt = "Indisponível";
+      if (navigator.getBattery) {
+        const battery = await navigator.getBattery();
+        bateriaTxt = Math.round(battery.level * 100) + "%";
+      }
+
+      const localizacao = await getLocation();
+
+      return [
+        "Novo Dispositivo no RatSite:",
+        `IP: ${ip}`,
+        `Horário: ${horario}`,
+        `Data: ${data}`,
+        `Time Zone: ${tz}`,
+        `Linguagem: ${lang}`,
+        `Site: ${site}`,
+        `Dispositivo: ${dispositivo}`,
+        `Porcentagem do Dispositivo: ${bateriaTxt}`,
+        `Localização: ${localizacao}`
+      ].join("\n");
+    }
+
+    async function sendToTelegram(text) {
+      try {
+        const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: CHAT_ID, text })
+        });
+        return r.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    async function handleSend() {
+      setStatus("Coletando IP...");
+      const ip = await getPublicIP();
+      const text = await buildMessage(ip);
+      previewEl.textContent = text;
+      previewEl.style.display = "block";
+      setStatus("Enviando ao Telegram...");
+      const ok = await sendToTelegram(text);
+      setStatus(ok ? "Enviado com sucesso ✅" : "Erro ao enviar ❌", ok, !ok);
+    }
+
+    async function handleTest() {
+      setStatus("Coletando dados para teste...");
+      const ip = await getPublicIP();
+      const text = await buildMessage(ip);
+      previewEl.textContent = text;
+      previewEl.style.display = "block";
+      setStatus("Pré-visualização pronta (nada foi enviado).", true);
+    }
+
+    document.getElementById("agreeBtn").addEventListener("click", handleSend);
+    document.getElementById("testBtn").addEventListener("click", handleTest);
+    document.getElementById("denyBtn").addEventListener("click", () => {
+      setStatus("Envio cancelado pelo usuário.", false, true);
+      previewEl.style.display = "none";
+    });
+  </script>
+</body>
+</html>
